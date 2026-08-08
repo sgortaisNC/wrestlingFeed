@@ -35,10 +35,38 @@ model Wrestler {
   showName     String?
   lastSeen     DateTime?
   personalRank Int?
-  // Classement personnel par duels : note ELO (null = jamais comparé) et nombre de duels joués.
-  personalScore Int?
-  personalVotes Int      @default(0)
   match        Match[]
+}
+
+/**
+ * Tournoi à élimination directe : un seul tournoi en cours par genre.
+ * L'arbre entier est généré d'avance ; jouer un match ne fait que remplir
+ * `winnerId` et propager le vainqueur dans le match suivant.
+ */
+model Tournament {
+  id        Int               @id @default(autoincrement())
+  gender    String            @unique
+  createdAt DateTime          @default(now())
+  size      Int // taille du bracket principal (puissance de 2)
+  rounds    Int // nombre de tours du bracket principal
+  entrants  Int // nombre de catcheurs engagés
+  matches   TournamentMatch[]
+}
+
+model TournamentMatch {
+  id           Int        @id @default(autoincrement())
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  tournamentId Int
+  round        Int // 0 = tour de barrage, 1 = premier tour plein, `rounds` = finale
+  slot         Int // position dans le tour
+  aId          Int? // catcheur du haut (null tant que le match amont n'est pas joué)
+  bId          Int? // catcheur du bas
+  winnerId     Int?
+  isThirdPlace Boolean    @default(false)
+  nextSlot     Int? // slot du match suivant (null pour la finale et la petite finale)
+  nextSide     Int? // 0 = aId, 1 = bId dans le match suivant
+
+  @@unique([tournamentId, round, slot])
 }
 
 model Match {

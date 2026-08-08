@@ -46,14 +46,99 @@
   font-size: 0.78rem;
 }
 
+/* ---------- Sélecteur de division ---------- */
+.genderTabs {
+  display: inline-flex;
+  gap: 0.3rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.06);
+  margin-bottom: 0.75rem;
+}
+
+.tab,
+.tabActive {
+  padding: 0.35rem 1.1rem;
+  border-radius: 999px;
+  border: none;
+  font-family: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.tab {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
+
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+  }
+}
+
+.tabActive {
+  background: rgba(255, 255, 255, 0.9);
+  color: #16213e;
+  font-weight: 600;
+}
+
+/* ---------- Écran de lancement ---------- */
+.startPanel {
+  position: relative;
+  z-index: 1;
+  max-width: 460px;
+  margin: 3rem auto;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.8);
+
+  p {
+    margin: 0.3rem 0;
+  }
+}
+
+.startBtn {
+  margin-top: 1.5rem;
+  padding: 0.7rem 2rem;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #f5a623, #e5393a);
+  color: white;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(229, 57, 58, 0.35);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(229, 57, 58, 0.45);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
 /* ---------- Layout deux colonnes ---------- */
 .layout {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: 1.25fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
   gap: 1.5rem;
-  max-width: 1100px;
+  max-width: 1400px;
   margin: 0 auto;
   align-items: start;
 }
@@ -62,6 +147,9 @@
 .duelColumn {
   position: sticky;
   top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
 }
 
 .duel {
@@ -80,11 +168,65 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+.roundBadge {
+  display: inline-block;
+  padding: 0.25rem 0.9rem;
+  margin-bottom: 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 166, 35, 0.5);
+  background: rgba(245, 166, 35, 0.15);
+  color: #ffd08a;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .duelTitle {
   color: white;
   font-size: 1.4rem;
   font-weight: 400;
   margin: 0 0 1.5rem;
+}
+
+/* ---------- Vainqueur ---------- */
+.champion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1.5rem 1rem;
+  border-radius: 16px;
+  border: 1px solid rgba(245, 166, 35, 0.5);
+  background: rgba(245, 166, 35, 0.12);
+  animation: fadeIn 0.5s ease;
+}
+
+.championCrown {
+  font-size: 2.5rem;
+}
+
+.championName {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: white;
+  text-align: center;
+}
+
+/* ---------- Progression ---------- */
+.progress {
+  margin-top: 1.5rem;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.progressBar {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f5a623, #e5393a);
+  transition: width 0.35s ease;
 }
 
 .duelArena {
@@ -343,6 +485,108 @@
   text-align: right;
 }
 
+.tierNames {
+  flex: 1;
+  font-size: 0.9rem;
+  color: white;
+  line-height: 1.4;
+}
+
+/* ---------- Arbre ---------- */
+.bracketColumn {
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 0.75rem;
+  overflow: hidden;
+}
+
+.bracketScroll {
+  // Référent de positionnement pour le centrage du match en cours.
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 1.25rem;
+  max-height: 78vh;
+  overflow: auto;
+  padding: 0.25rem;
+  scrollbar-width: thin;
+}
+
+.bracketRound {
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+}
+
+.bracketRoundTitle {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 0 0.5rem;
+  padding: 0.3rem 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+  background: #172038;
+  text-align: center;
+}
+
+/* space-around fait converger les tours vers la finale : effet d'arbre. */
+.bracketMatches {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 0.4rem;
+}
+
+.bracketMatch {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.bracketCurrent {
+  border-color: #f5a623;
+  box-shadow: 0 0 0 2px rgba(245, 166, 35, 0.35);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(245, 166, 35, 0.3); }
+  50% { box-shadow: 0 0 0 5px rgba(245, 166, 35, 0.12); }
+}
+
+.bracketSlot {
+  padding: 0.3rem 0.5rem;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bracketWinner {
+  background: rgba(76, 175, 80, 0.22);
+  color: white;
+  font-weight: 600;
+}
+
+.bracketLoser {
+  opacity: 0.35;
+  text-decoration: line-through;
+}
+
 .loading {
   position: relative;
   z-index: 1;
@@ -353,13 +597,17 @@
 }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 880px) {
+@media (max-width: 1080px) {
   .layout {
     grid-template-columns: 1fr;
   }
 
   .duelColumn {
     position: static;
+  }
+
+  .bracketScroll {
+    max-height: 60vh;
   }
 }
 
