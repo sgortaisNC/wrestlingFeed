@@ -10,6 +10,7 @@ interface WrestlerDTO {
     showName: string | null;
     gender: string;
     active: boolean;
+    photo: string | null;
 }
 
 interface NodeDTO {
@@ -408,6 +409,16 @@ export default function FeudsPage() {
 
     const avatar = (w: WrestlerDTO) => {
         const color = (w.showName && SHOW_COLORS[w.showName]) || "#546e7a";
+        if (w.photo) {
+            return (
+                <span
+                    className={`${css.avatar} ${css.avatarPhoto}`}
+                    style={{ backgroundImage: `url(${w.photo})`, borderColor: color }}
+                    role="img"
+                    aria-label={w.name}
+                />
+            );
+        }
         return (
             <span className={css.avatar} style={{ background: color }}>
                 {initials(w.name)}

@@ -9,7 +9,7 @@ const LABEL_MAX = 60;
 async function getState() {
     const [wrestlers, nodes, feuds] = await Promise.all([
         prisma.wrestler.findMany({
-            select: { id: true, name: true, showName: true, gender: true, active: true },
+            select: { id: true, name: true, showName: true, gender: true, active: true, photo: true },
             orderBy: { name: 'asc' },
         }),
         prisma.feudNode.findMany(),

@@ -35,6 +35,7 @@ model Wrestler {
   showName     String?
   lastSeen     DateTime?
   personalRank Int?
+  photo        String? // chemin public, ex. /photos/cm-punk.avif
   match        Match[]
   feuds        FeudMember[]
   feudNode     FeudNode?
