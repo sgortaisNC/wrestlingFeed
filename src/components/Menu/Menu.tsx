@@ -132,6 +132,19 @@ export const Menu = () => {
                         </Link>
                     </li>
                     <li>
+                        <Link href={"/feuds"} className={isActive('/feuds') ? css.activeLink : ''}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <circle cx="5" cy="6" r="3"></circle>
+                                <circle cx="19" cy="6" r="3"></circle>
+                                <circle cx="12" cy="19" r="3"></circle>
+                                <line x1="7.5" y1="7.5" x2="10.5" y2="16.5"></line>
+                                <line x1="16.5" y1="7.5" x2="13.5" y2="16.5"></line>
+                                <line x1="8" y1="6" x2="16" y2="6"></line>
+                            </svg>
+                            Feuds
+                        </Link>
+                    </li>
+                    <li>
                         <a href="#" onClick={openModal}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                 <circle cx="12" cy="12" r="10"></circle>

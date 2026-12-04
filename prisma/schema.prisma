@@ -27,15 +27,47 @@ model Show {
 }
 
 model Wrestler {
-  id           Int       @id @default(autoincrement())
-  name         String    @unique
-  active       Boolean   @default(false)
-  gender       String    @default("male")
-  show         Show?     @relation(fields: [showName], references: [name])
+  id           Int          @id @default(autoincrement())
+  name         String       @unique
+  active       Boolean      @default(false)
+  gender       String       @default("male")
+  show         Show?        @relation(fields: [showName], references: [name])
   showName     String?
   lastSeen     DateTime?
   personalRank Int?
   match        Match[]
+  feuds        FeudMember[]
+  feudNode     FeudNode?
+}
+
+/**
+ * Feud (rivalité) entre deux catcheurs ou plus, affiché sur le tableau /feuds.
+ * `label` : libellé libre optionnel (ex. « titre IC »).
+ */
+model Feud {
+  id        Int          @id @default(autoincrement())
+  label     String?
+  createdAt DateTime     @default(now())
+  members   FeudMember[]
+}
+
+model FeudMember {
+  feud       Feud     @relation(fields: [feudId], references: [id], onDelete: Cascade)
+  feudId     Int
+  wrestler   Wrestler @relation(fields: [wrestlerId], references: [id], onDelete: Cascade)
+  wrestlerId Int
+
+  @@id([feudId, wrestlerId])
+}
+
+/**
+ * Position (centre de la carte, en px) d'un catcheur posé sur le tableau des feuds.
+ */
+model FeudNode {
+  wrestler   Wrestler @relation(fields: [wrestlerId], references: [id], onDelete: Cascade)
+  wrestlerId Int      @id
+  x          Float
+  y          Float
 }
 
 /**
