@@ -211,10 +211,12 @@ export default function FeudsPage() {
 
     const list = useMemo(() => {
         const q = query.trim().toLowerCase();
+        // Les catcheurs déjà posés sur le tableau ne sont plus proposés dans la liste.
         return wrestlers.filter(
             (w) =>
+                !nodes[w.id] &&
                 w.gender === gender &&
-                (!activeOnly || w.active || nodes[w.id]) &&
+                (!activeOnly || w.active) &&
                 (!q || w.name.toLowerCase().includes(q)),
         );
     }, [wrestlers, gender, activeOnly, query, nodes]);
@@ -466,36 +468,27 @@ export default function FeudsPage() {
                         Actifs seulement
                     </label>
                     <ul className={css.list}>
-                        {list.map((w) => {
-                            const placed = Boolean(nodes[w.id]);
-                            return (
-                                <li
-                                    key={w.id}
-                                    className={`${css.listItem} ${placed ? css.placed : ""} ${
-                                        draggingId === w.id && dragKind === "list" ? css.listDragging : ""
-                                    }`}
-                                    onPointerDown={(e) => startDrag(e, "list", w.id)}
+                        {list.map((w) => (
+                            <li
+                                key={w.id}
+                                className={`${css.listItem} ${
+                                    draggingId === w.id && dragKind === "list" ? css.listDragging : ""
+                                }`}
+                                onPointerDown={(e) => startDrag(e, "list", w.id)}
+                            >
+                                {avatar(w)}
+                                <span className={css.listName}>{w.name}</span>
+                                <button
+                                    type="button"
+                                    className={css.addBtn}
+                                    title="Poser sur le tableau"
+                                    onPointerDown={(e) => e.stopPropagation()}
+                                    onClick={() => addToBoard(w.id)}
                                 >
-                                    {avatar(w)}
-                                    <span className={css.listName}>{w.name}</span>
-                                    {placed ? (
-                                        <span className={css.placedMark} title="Sur le tableau">
-                                            ✓
-                                        </span>
-                                    ) : (
-                                        <button
-                                            type="button"
-                                            className={css.addBtn}
-                                            title="Poser sur le tableau"
-                                            onPointerDown={(e) => e.stopPropagation()}
-                                            onClick={() => addToBoard(w.id)}
-                                        >
-                                            +
-                                        </button>
-                                    )}
-                                </li>
-                            );
-                        })}
+                                    +
+                                </button>
+                            </li>
+                        ))}
                         {list.length === 0 && <li className={css.emptyList}>Aucun catcheur</li>}
                     </ul>
                 </aside>

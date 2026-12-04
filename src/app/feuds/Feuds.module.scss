@@ -157,10 +157,6 @@
   }
 }
 
-.placed {
-  opacity: 0.55;
-}
-
 .listDragging {
   opacity: 0.3;
 }
@@ -172,12 +168,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.placedMark {
-  color: #10b981;
-  font-size: 0.85rem;
-  padding: 0 0.35rem;
 }
 
 .addBtn {
