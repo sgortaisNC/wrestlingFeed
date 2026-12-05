@@ -120,7 +120,7 @@ model Match {
 }
 
 /**
- * Équipe de deux catcheurs (tag team) ; un catcheur appartient à une équipe au plus.
+ * Équipe (tag team, stable) d'au moins deux catcheurs ; un catcheur appartient à une équipe au plus.
  */
 model Team {
   id      Int          @id @default(autoincrement())

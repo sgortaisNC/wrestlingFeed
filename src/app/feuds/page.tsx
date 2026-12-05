@@ -98,10 +98,12 @@ function clampDelta(origins: Point[], d: Point): Point {
     return { x, y };
 }
 
-/** Place libre à côté d'une carte, pour coller un équipier. */
-function besideOf(p: Point): Point {
-    const right = p.x + CARD_W + TEAM_GAP;
-    return { x: right <= BOARD_W - CARD_W / 2 ? right : p.x - CARD_W - TEAM_GAP, y: p.y };
+/** Place à droite de la carte la plus à droite d'une équipe (ou dessous si la map est trop étroite). */
+function besideOf(points: Point[]): Point {
+    const last = points.reduce((a, b) => (b.x > a.x ? b : a));
+    const right = last.x + CARD_W + TEAM_GAP;
+    if (right <= BOARD_W - CARD_W / 2) return { x: right, y: last.y };
+    return { x: points[0].x, y: Math.max(...points.map((p) => p.y)) + CARD_H + TEAM_GAP };
 }
 
 function initials(name: string): string {
@@ -283,10 +285,10 @@ export default function FeudsPage() {
         () =>
             teams
                 .map((team) => {
-                    const points = team.members.map((id) => (visibleIds.includes(id) ? nodes[id] : null));
-                    if (points.length !== 2 || points.some((p) => !p)) return null;
-                    const xs = points.map((p) => p!.x);
-                    const ys = points.map((p) => p!.y);
+                    const points = team.members.filter((id) => visibleIds.includes(id)).map((id) => nodes[id]);
+                    if (points.length < 2) return null;
+                    const xs = points.map((p) => p.x);
+                    const ys = points.map((p) => p.y);
                     return {
                         team,
                         left: Math.min(...xs) - CARD_W / 2 - 6,
@@ -407,20 +409,34 @@ export default function FeudsPage() {
                 ...(target.type === "card" ? { targetId: target.id } : { feudId: target.id }),
             });
 
-        /** Forme une équipe : `sourceId` vient se coller à `targetId`. */
-        const makeTeam = async (sourceId: number, targetId: number) => {
-            const source = byId.get(sourceId)?.name;
-            const partner = teamOf.get(targetId) ?? teamOf.get(sourceId);
-            if (partner) {
-                const names = partner.members.map((id) => byId.get(id)?.name).join(" & ");
-                setNotice(`${names} font déjà équipe : dissous-la d'abord.`);
+        /**
+         * Forme une équipe avec `sourceId` et `targetId`, ou fait entrer celui des deux qui n'en a pas
+         * dans l'équipe de l'autre ; il vient se coller à droite de ses nouveaux équipiers.
+         * `positions` : positions à jour des cartes qui viennent d'être remises en place.
+         */
+        const makeTeam = async (sourceId: number, targetId: number, positions: Record<number, Point> = {}) => {
+            const sourceTeam = teamOf.get(sourceId);
+            const targetTeam = teamOf.get(targetId);
+            if (sourceTeam && targetTeam) {
+                if (sourceTeam.id !== targetTeam.id) {
+                    setNotice("Ils sont déjà dans deux équipes différentes : retire l'un d'eux de son équipe d'abord.");
+                }
                 return;
             }
-            const target = nodesRef.current[targetId];
-            if (!target) return;
-            if (!(await place({ [sourceId]: besideOf(target) }))) return;
+            const joinerId = sourceTeam ? targetId : sourceId;
+            const team = sourceTeam ?? targetTeam;
+            const anchors = (team ? team.members : [targetId])
+                .map((id) => positions[id] ?? nodesRef.current[id])
+                .filter(Boolean);
+            if (!anchors.length) return;
+            if (!(await place({ [joinerId]: besideOf(anchors) }))) return;
             if (await post({ action: "team", sourceId, targetId })) {
-                setNotice(`Équipe formée : ${byId.get(targetId)?.name} & ${source}`);
+                const joiner = byId.get(joinerId)?.name;
+                setNotice(
+                    team
+                        ? `${joiner} rejoint ${team.name || "l'équipe"}`
+                        : `Équipe formée : ${byId.get(targetId)?.name} & ${byId.get(sourceId)?.name}`,
+                );
             }
         };
 
@@ -454,11 +470,7 @@ export default function FeudsPage() {
                 // Déposé sur un autre catcheur / un feud : les cartes reprennent leur place.
                 setNodes((prev) => ({ ...prev, ...drag.origins }));
                 if (mode === "team" && target.type === "card") {
-                    if (drag.group.length > 1) {
-                        setNotice("Ce catcheur fait déjà équipe : dissous l'équipe d'abord.");
-                        return;
-                    }
-                    await makeTeam(drag.id, target.id);
+                    await makeTeam(drag.id, target.id, drag.origins);
                     return;
                 }
                 await linkTo(drag.group, target);
@@ -575,6 +587,13 @@ export default function FeudsPage() {
         if (!confirm("Supprimer ce feud ?")) return;
         setSelected(null);
         api({ method: "DELETE" }, `/api/feuds?id=${id}`);
+    };
+
+    /** Retire un catcheur de son équipe ; sa carte se décale sous l'équipe. */
+    const leaveTeam = async (id: number) => {
+        const p = nodes[id];
+        if (p && !(await place({ [id]: { x: p.x, y: p.y + CARD_H + 40 } }))) return;
+        post({ action: "leaveTeam", wrestlerId: id });
     };
 
     const dissolveTeam = (id: number) => {
@@ -730,7 +749,7 @@ export default function FeudsPage() {
                         <span className={css.toolbarHint}>
                             {mode === "feud"
                                 ? "Glisse un catcheur (ou une équipe) sur un autre ou sur une ceinture pour créer / rejoindre un feud."
-                                : "Glisse un catcheur sur un autre pour former une équipe."}
+                                : "Glisse un catcheur sur un autre (ou sur un membre d'une équipe) pour former ou agrandir une équipe."}
                         </span>
                         {notice && <span className={css.notice}>{notice}</span>}
                     </div>
@@ -938,6 +957,13 @@ export default function FeudsPage() {
                                                 {selectedFrame.team.members.map((id) => (
                                                     <li key={id}>
                                                         <span>{byId.get(id)?.name ?? `#${id}`}</span>
+                                                        <button
+                                                            type="button"
+                                                            title="Retirer de l'équipe"
+                                                            onClick={() => leaveTeam(id)}
+                                                        >
+                                                            ×
+                                                        </button>
                                                     </li>
                                                 ))}
                                             </ul>
