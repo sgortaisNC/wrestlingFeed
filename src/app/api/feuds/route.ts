@@ -7,7 +7,7 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 const LABEL_MAX = 60;
 
 async function getState() {
-    const [wrestlers, nodes, feuds] = await Promise.all([
+    const [wrestlers, nodes, feuds, teams] = await Promise.all([
         prisma.wrestler.findMany({
             select: { id: true, name: true, showName: true, gender: true, active: true, photo: true },
             orderBy: { name: 'asc' },
@@ -17,6 +17,7 @@ async function getState() {
             include: { members: { select: { wrestlerId: true } } },
             orderBy: { createdAt: 'asc' },
         }),
+        prisma.team.findMany({ include: { members: { select: { wrestlerId: true } } } }),
     ]);
 
     return {
@@ -25,8 +26,13 @@ async function getState() {
         feuds: feuds.map((f) => ({
             id: f.id,
             label: f.label,
+            showName: f.showName,
+            isTitle: f.isTitle,
+            x: f.x,
+            y: f.y,
             members: f.members.map((m) => m.wrestlerId),
         })),
+        teams: teams.map((t) => ({ id: t.id, name: t.name, members: t.members.map((m) => m.wrestlerId) })),
     };
 }
 
@@ -34,24 +40,23 @@ function json(data: unknown, status = 200) {
     return NextResponse.json(data, { status, headers: NO_STORE });
 }
 
-/** Supprime les feuds qui n'ont plus au moins deux membres. */
+/** Supprime les feuds ordinaires qui n'ont plus au moins deux membres (les ceintures restent). */
 async function pruneFeuds() {
-    const small = await prisma.feud.findMany({
-        where: { members: { none: {} } },
-        select: { id: true },
+    const feuds = await prisma.feud.findMany({
+        where: { isTitle: false },
+        select: { id: true, _count: { select: { members: true } } },
     });
-    const single = await prisma.feudMember.groupBy({
-        by: ['feudId'],
-        _count: { wrestlerId: true },
-        having: { wrestlerId: { _count: { lt: 2 } } },
-    });
-    const ids = [...small.map((f) => f.id), ...single.map((g) => g.feudId)];
+    const ids = feuds.filter((f) => f._count.members < 2).map((f) => f.id);
     if (ids.length) await prisma.feud.deleteMany({ where: { id: { in: ids } } });
 }
 
 function toInt(value: unknown): number | null {
     const n = Number(value);
     return Number.isInteger(n) ? n : null;
+}
+
+function toIds(value: unknown): number[] {
+    return Array.isArray(value) ? value.map(toInt).filter((n): n is number => n != null) : [];
 }
 
 export async function GET() {
@@ -65,13 +70,15 @@ export async function GET() {
 
 /**
  * Body selon `action` :
- * - `place`  { wrestlerId, x, y }            : pose / déplace un catcheur sur le tableau
- * - `unplace`{ wrestlerId }                  : retire le catcheur du tableau et de ses feuds
- * - `link`   { sourceId, targetId?, feudId? }: ajoute `sourceId` au feud `feudId`, sinon au
- *                                              feud le plus récent de `targetId`, sinon crée
- *                                              un feud avec les deux
- * - `label`  { feudId, label }               : renomme un feud (vide = sans libellé)
- * - `leave`  { feudId, wrestlerId }          : retire un membre (le feud disparaît sous 2 membres)
+ * - `place`    { nodes: [{ wrestlerId, x, y }] }      : pose / déplace des catcheurs sur leur map
+ * - `unplace`  { wrestlerId }                         : retire le catcheur de la map, de ses feuds et de son équipe
+ * - `link`     { sourceIds, targetId?, feudId? }      : ajoute `sourceIds` au feud `feudId`, sinon au feud
+ *                                                      le plus récent de `targetId`, sinon crée un feud
+ * - `label`    { feudId, label }                      : renomme un feud ordinaire (vide = sans libellé)
+ * - `leave`    { feudId, wrestlerId }                 : retire un membre (un feud ordinaire disparaît sous 2 membres)
+ * - `moveFeud` { feudId, x, y }                       : déplace le nœud d'une ceinture
+ * - `team`     { sourceId, targetId }                 : forme une équipe de deux catcheurs
+ * - `teamName` { teamId, name }                       : renomme une équipe (vide = sans nom)
  */
 export async function POST(request: NextRequest) {
     try {
@@ -79,50 +86,54 @@ export async function POST(request: NextRequest) {
 
         switch (body?.action) {
             case 'place': {
-                const wrestlerId = toInt(body.wrestlerId);
-                const x = Number(body.x);
-                const y = Number(body.y);
-                if (wrestlerId == null || !Number.isFinite(x) || !Number.isFinite(y)) {
+                const nodes = Array.isArray(body.nodes) ? body.nodes : [];
+                const valid = nodes
+                    .map((n: { wrestlerId: unknown; x: unknown; y: unknown }) => ({
+                        wrestlerId: toInt(n?.wrestlerId),
+                        x: Number(n?.x),
+                        y: Number(n?.y),
+                    }))
+                    .filter(
+                        (n: { wrestlerId: number | null; x: number; y: number }) =>
+                            n.wrestlerId != null && Number.isFinite(n.x) && Number.isFinite(n.y),
+                    );
+                if (!valid.length || valid.length !== nodes.length) {
                     return json({ error: 'Position invalide' }, 400);
                 }
-                await prisma.feudNode.upsert({
-                    where: { wrestlerId },
-                    create: { wrestlerId, x, y },
-                    update: { x, y },
-                });
+                await prisma.$transaction(
+                    valid.map(({ wrestlerId, x, y }: { wrestlerId: number; x: number; y: number }) =>
+                        prisma.feudNode.upsert({
+                            where: { wrestlerId },
+                            create: { wrestlerId, x, y },
+                            update: { x, y },
+                        }),
+                    ),
+                );
                 return json({ ok: true });
             }
 
             case 'unplace': {
                 const wrestlerId = toInt(body.wrestlerId);
                 if (wrestlerId == null) return json({ error: 'Catcheur invalide' }, 400);
+                const membership = await prisma.teamMember.findUnique({ where: { wrestlerId } });
                 await prisma.$transaction([
                     prisma.feudMember.deleteMany({ where: { wrestlerId } }),
                     prisma.feudNode.deleteMany({ where: { wrestlerId } }),
+                    prisma.team.deleteMany({ where: { id: membership?.teamId ?? -1 } }),
                 ]);
                 await pruneFeuds();
                 return json(await getState());
             }
 
             case 'link': {
-                const sourceId = toInt(body.sourceId);
+                const sourceIds = toIds(body.sourceIds);
                 const targetId = toInt(body.targetId);
                 let feudId = toInt(body.feudId);
-                if (sourceId == null || (targetId == null && feudId == null) || sourceId === targetId) {
+                if (!sourceIds.length || (targetId == null && feudId == null) || sourceIds.includes(targetId!)) {
                     return json({ error: 'Lien invalide' }, 400);
                 }
 
                 if (feudId == null && targetId != null) {
-                    const shared = await prisma.feud.findFirst({
-                        where: {
-                            AND: [
-                                { members: { some: { wrestlerId: sourceId } } },
-                                { members: { some: { wrestlerId: targetId } } },
-                            ],
-                        },
-                    });
-                    if (shared) return json(await getState());
-
                     const latest = await prisma.feud.findFirst({
                         where: { members: { some: { wrestlerId: targetId } } },
                         orderBy: { createdAt: 'desc' },
@@ -130,19 +141,25 @@ export async function POST(request: NextRequest) {
                     if (latest) {
                         feudId = latest.id;
                     } else {
+                        const target = await prisma.wrestler.findUnique({
+                            where: { id: targetId },
+                            select: { showName: true },
+                        });
                         await prisma.feud.create({
                             data: {
-                                members: { create: [{ wrestlerId: targetId }, { wrestlerId: sourceId }] },
+                                showName: target?.showName ?? null,
+                                members: {
+                                    create: [targetId, ...sourceIds].map((wrestlerId) => ({ wrestlerId })),
+                                },
                             },
                         });
                         return json(await getState());
                     }
                 }
 
-                await prisma.feudMember.upsert({
-                    where: { feudId_wrestlerId: { feudId: feudId!, wrestlerId: sourceId } },
-                    create: { feudId: feudId!, wrestlerId: sourceId },
-                    update: {},
+                await prisma.feudMember.createMany({
+                    data: sourceIds.map((wrestlerId) => ({ feudId: feudId!, wrestlerId })),
+                    skipDuplicates: true,
                 });
                 return json(await getState());
             }
@@ -151,7 +168,10 @@ export async function POST(request: NextRequest) {
                 const feudId = toInt(body.feudId);
                 if (feudId == null) return json({ error: 'Feud invalide' }, 400);
                 const label = String(body.label ?? '').trim().slice(0, LABEL_MAX);
-                await prisma.feud.update({ where: { id: feudId }, data: { label: label || null } });
+                await prisma.feud.updateMany({
+                    where: { id: feudId, isTitle: false },
+                    data: { label: label || null },
+                });
                 return json(await getState());
             }
 
@@ -164,6 +184,41 @@ export async function POST(request: NextRequest) {
                 return json(await getState());
             }
 
+            case 'moveFeud': {
+                const feudId = toInt(body.feudId);
+                const x = Number(body.x);
+                const y = Number(body.y);
+                if (feudId == null || !Number.isFinite(x) || !Number.isFinite(y)) {
+                    return json({ error: 'Position invalide' }, 400);
+                }
+                await prisma.feud.updateMany({ where: { id: feudId, isTitle: true }, data: { x, y } });
+                return json({ ok: true });
+            }
+
+            case 'team': {
+                const sourceId = toInt(body.sourceId);
+                const targetId = toInt(body.targetId);
+                if (sourceId == null || targetId == null || sourceId === targetId) {
+                    return json({ error: 'Équipe invalide' }, 400);
+                }
+                const taken = await prisma.teamMember.count({
+                    where: { wrestlerId: { in: [sourceId, targetId] } },
+                });
+                if (taken) return json({ error: 'Déjà en équipe' }, 409);
+                await prisma.team.create({
+                    data: { members: { create: [{ wrestlerId: targetId }, { wrestlerId: sourceId }] } },
+                });
+                return json(await getState());
+            }
+
+            case 'teamName': {
+                const teamId = toInt(body.teamId);
+                if (teamId == null) return json({ error: 'Équipe invalide' }, 400);
+                const name = String(body.name ?? '').trim().slice(0, LABEL_MAX);
+                await prisma.team.update({ where: { id: teamId }, data: { name: name || null } });
+                return json(await getState());
+            }
+
             default:
                 return json({ error: 'Action inconnue' }, 400);
         }
@@ -173,15 +228,25 @@ export async function POST(request: NextRequest) {
     }
 }
 
-/** Supprime un feud entier (`?id=`). Les catcheurs restent sur le tableau. */
+/**
+ * `?id=`   : supprime un feud ordinaire (les ceintures ne se suppriment pas).
+ * `?team=` : dissout une équipe. Les catcheurs restent sur la map.
+ */
 export async function DELETE(request: NextRequest) {
     try {
-        const id = toInt(request.nextUrl.searchParams.get('id'));
+        const params = request.nextUrl.searchParams;
+        const teamId = toInt(params.get('team'));
+        if (params.has('team')) {
+            if (teamId == null) return json({ error: 'Équipe invalide' }, 400);
+            await prisma.team.deleteMany({ where: { id: teamId } });
+            return json(await getState());
+        }
+        const id = toInt(params.get('id'));
         if (id == null) return json({ error: 'Feud invalide' }, 400);
-        await prisma.feud.deleteMany({ where: { id } });
+        await prisma.feud.deleteMany({ where: { id, isTitle: false } });
         return json(await getState());
     } catch (error) {
-        console.error('Erreur lors de la suppression du feud:', error);
+        console.error('Erreur lors de la suppression:', error);
         return json({ error: 'Erreur serveur' }, 500);
     }
 }

@@ -39,15 +39,22 @@ model Wrestler {
   match        Match[]
   feuds        FeudMember[]
   feudNode     FeudNode?
+  team         TeamMember?
 }
 
 /**
- * Feud (rivalité) entre deux catcheurs ou plus, affiché sur le tableau /feuds.
+ * Feud (rivalité) entre deux catcheurs ou plus, affiché sur la map /feuds de son show.
  * `label` : libellé libre optionnel (ex. « titre IC »).
+ * `isTitle` : feud permanent d'une ceinture du show ; son nœud reste à (`x`, `y`)
+ * même sans membre. Les autres feuds sont centrés sur leurs membres.
  */
 model Feud {
   id        Int          @id @default(autoincrement())
   label     String?
+  showName  String?
+  isTitle   Boolean      @default(false)
+  x         Float?
+  y         Float?
   createdAt DateTime     @default(now())
   members   FeudMember[]
 }
@@ -110,4 +117,20 @@ model Match {
   draw       Boolean
   date       DateTime
   wrestlerId Int
+}
+
+/**
+ * Équipe de deux catcheurs (tag team) ; un catcheur appartient à une équipe au plus.
+ */
+model Team {
+  id      Int          @id @default(autoincrement())
+  name    String?
+  members TeamMember[]
+}
+
+model TeamMember {
+  wrestler   Wrestler @relation(fields: [wrestlerId], references: [id], onDelete: Cascade)
+  wrestlerId Int      @id
+  team       Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  teamId     Int
 }

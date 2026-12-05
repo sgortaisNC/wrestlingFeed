@@ -41,12 +41,50 @@
   font-size: 0.78rem;
 }
 
+/* ---------- Onglets de show ---------- */
+.showTabs {
+  display: inline-flex;
+  gap: 0.4rem;
+  padding: 0.3rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.06);
+  margin-bottom: 0.5rem;
+}
+
+.showTab,
+.showTabActive {
+  padding: 0.45rem 1.4rem;
+  border-radius: 999px;
+  border: none;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.showTab {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+  }
+}
+
+.showTabActive {
+  color: white;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
 /* ---------- Layout ---------- */
 .layout {
   display: grid;
   grid-template-columns: 270px minmax(0, 1fr);
   gap: 1.25rem;
-  height: calc(100vh - 250px);
+  height: calc(100vh - 230px);
   min-height: 480px;
 }
 
@@ -60,43 +98,6 @@
   border-radius: 20px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.05);
-}
-
-.genderTabs {
-  display: flex;
-  gap: 0.3rem;
-  padding: 0.25rem;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.tab,
-.tabActive {
-  flex: 1;
-  padding: 0.35rem 0.8rem;
-  border-radius: 999px;
-  border: none;
-  font-family: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease;
-}
-
-.tab {
-  background: transparent;
-  color: rgba(255, 255, 255, 0.6);
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
-  }
-}
-
-.tabActive {
-  background: rgba(255, 255, 255, 0.9);
-  color: #16213e;
-  font-weight: 600;
 }
 
 .search {
@@ -195,7 +196,74 @@
 }
 
 /* ---------- Tableau ---------- */
+.boardColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  min-height: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.modeToggle {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.mode,
+.modeActive {
+  padding: 0.35rem 1rem;
+  border-radius: 999px;
+  border: none;
+  font-family: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.mode {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+  }
+}
+
+.modeActive {
+  background: rgba(255, 255, 255, 0.9);
+  color: #16213e;
+  font-weight: 600;
+}
+
+.toolbarHint {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.8rem;
+}
+
+.notice {
+  padding: 0.25rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.5);
+  color: #6ee7b7;
+  font-size: 0.78rem;
+}
+
 .boardScroll {
+  flex: 1;
+  min-height: 0;
   overflow: auto;
   border-radius: 20px;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -210,7 +278,7 @@
 
 .boardHint {
   position: absolute;
-  top: 2rem;
+  top: 9rem;
   left: 2rem;
   color: rgba(255, 255, 255, 0.5);
   font-size: 0.95rem;
@@ -374,6 +442,20 @@
   }
 }
 
+.titleHub {
+  max-width: 310px;
+  padding: 0.35rem 0.8rem;
+  background: linear-gradient(135deg, #3a2f0b, #16213e);
+  color: #ffe08a;
+  font-size: 0.74rem;
+  cursor: grab;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
 .hubSelected {
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35);
 }
@@ -402,6 +484,53 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.6);
+}
+
+.panelTitle {
+  color: #ffe08a;
+  font-size: 0.9rem;
+}
+
+.membersEmpty {
+  color: rgba(255, 255, 255, 0.5);
+  font-style: italic;
+}
+
+/* ---------- Équipes : cadre autour des deux cartes collées ---------- */
+.teamFrame {
+  position: absolute;
+  z-index: 1;
+  border-radius: 18px;
+  border: 2px dashed rgba(77, 208, 225, 0.6);
+  background: rgba(77, 208, 225, 0.08);
+  pointer-events: none;
+}
+
+.teamFrameSelected {
+  border-style: solid;
+  border-color: #4dd0e1;
+}
+
+.teamName {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 90%;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid #4dd0e1;
+  background: #16213e;
+  color: #b2ebf2;
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  pointer-events: auto;
+  z-index: 4;
 }
 
 .panelClose {
@@ -477,7 +606,7 @@
 
   .layout {
     grid-template-columns: 1fr;
-    grid-template-rows: 38vh 60vh;
+    grid-template-rows: 38vh 65vh;
     height: auto;
   }
 }
